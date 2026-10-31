@@ -21,6 +21,31 @@ void main() {
     });
   });
 
+  group('payload', () {
+    test('round-trips title, body and data', () {
+      const message = PushMessage(
+        title: 'Nạp tiền',
+        body: 'Thành công',
+        data: {'type': 'wallet_topup', 'topupOrderId': 'a1'},
+      );
+
+      expect(PushMessage.fromPayload(message.toPayload()), message);
+    });
+
+    test('returns null for a missing or unreadable payload', () {
+      expect(PushMessage.fromPayload(null), isNull);
+      expect(PushMessage.fromPayload('not json'), isNull);
+      expect(PushMessage.fromPayload('[1, 2]'), isNull);
+      expect(PushMessage.fromPayload('{"title": "A"}'), isNull);
+    });
+
+    test('ignores a title that is not a string', () {
+      final message = PushMessage.fromPayload('{"title": 1, "data": {}}');
+
+      expect(message, const PushMessage());
+    });
+  });
+
   test('type and channelId are null when empty', () {
     const message = PushMessage(data: {'type': '', 'channel': ''});
 

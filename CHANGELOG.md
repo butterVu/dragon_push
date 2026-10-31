@@ -1,3 +1,5 @@
 ## 0.0.1
 
-* TODO: Describe initial release.
+* First version: `DragonPush.create`, `PushService` (`start`, `stop`,
+  `opened`, `takeInitialMessage`), Android channels and foreground
+  notifications.

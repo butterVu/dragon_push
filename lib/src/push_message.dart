@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 
 /// A push notification received from the server.
@@ -23,6 +26,38 @@ class PushMessage {
         if (value is String) key: value,
     },
   );
+
+  /// Reads back a message saved with [toPayload]; `null` when [payload] is
+  /// missing or unreadable.
+  static PushMessage? fromPayload(String? payload) {
+    if (payload == null) return null;
+    try {
+      final json = jsonDecode(payload);
+      if (json is! Map<String, dynamic>) return null;
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) return null;
+      final title = json['title'];
+      final body = json['body'];
+      return PushMessage.fromRemote(
+        title: title is String ? title : null,
+        body: body is String ? body : null,
+        data: data,
+      );
+    } on FormatException catch (error, stackTrace) {
+      developer.log(
+        'Unreadable notification payload',
+        name: 'dragon_push',
+        level: 900,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  /// Saves this message as a string, e.g. a local notification payload.
+  String toPayload() =>
+      jsonEncode({'title': title, 'body': body, 'data': data});
 
   /// Title shown by the system, `null` for a data-only message.
   final String? title;
