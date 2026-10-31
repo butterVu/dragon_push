@@ -55,7 +55,7 @@ class DefaultPushService implements PushService {
   Stream<PushMessage> get opened => _opened.stream;
 
   @override
-  Future<void> start() => _starting ??= _start();
+  Future<void> start() => _starting ??= _startSafely();
 
   @override
   Future<void> stop() async {
@@ -82,6 +82,20 @@ class DefaultPushService implements PushService {
           'Reading the local launch message',
           _notifier.launchMessage,
         );
+  }
+
+  /// Runs [_start]; a failure is logged and lets the next [start] retry.
+  Future<void> _startSafely() async {
+    try {
+      await _start();
+    } catch (error, stackTrace) {
+      _log('Starting push', error, stackTrace);
+      for (final subscription in _subscriptions) {
+        await subscription.cancel();
+      }
+      _subscriptions.clear();
+      _starting = null;
+    }
   }
 
   Future<void> _start() async {
@@ -138,6 +152,12 @@ class DefaultPushService implements PushService {
     try {
       return await run();
     } catch (error, stackTrace) {
+      _log(action, error, stackTrace);
+      return null;
+    }
+  }
+
+  void _log(String action, Object error, StackTrace stackTrace) =>
       developer.log(
         '$action failed',
         name: 'dragon_push',
@@ -145,7 +165,4 @@ class DefaultPushService implements PushService {
         error: error,
         stackTrace: stackTrace,
       );
-      return null;
-    }
-  }
 }

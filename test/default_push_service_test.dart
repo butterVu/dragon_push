@@ -29,8 +29,13 @@ class _FakeMessagingClient implements PushMessagingClient {
   @override
   Future<PushToken?> token() async => currentToken;
 
+  /// Makes the streams throw, like Firebase when it did not start.
+  bool failing = false;
+
   @override
-  Stream<PushToken> get tokenRefreshes => tokenRefreshController.stream;
+  Stream<PushToken> get tokenRefreshes => failing
+      ? throw StateError('Firebase is not initialized')
+      : tokenRefreshController.stream;
 
   @override
   Future<void> deleteToken() async => deletedTokens++;
@@ -174,6 +179,16 @@ void main() {
       registrar.registerError = Exception('network');
 
       await expectLater(service.start(), completes);
+    });
+
+    test('never throws and retries when the platform fails', () async {
+      messaging.failing = true;
+
+      await expectLater(service.start(), completes);
+      messaging.failing = false;
+      await service.start();
+
+      expect(registrar.registered, [_token]);
     });
 
     test('skips registration when FCM has no token', () async {

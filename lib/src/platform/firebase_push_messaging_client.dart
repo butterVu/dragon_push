@@ -18,9 +18,13 @@ class FirebasePushMessagingClient implements PushMessagingClient {
   /// Creates a [FirebasePushMessagingClient], using the default
   /// [FirebaseMessaging] instance unless [messaging] is given.
   FirebasePushMessagingClient({FirebaseMessaging? messaging})
-    : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _injected = messaging;
 
-  final FirebaseMessaging _messaging;
+  final FirebaseMessaging? _injected;
+
+  /// Read on use, so creating the client never fails when Firebase did not
+  /// start; each call then fails and `PushService` logs it.
+  FirebaseMessaging get _messaging => _injected ?? FirebaseMessaging.instance;
   bool _foregroundOptionsSet = false;
 
   @override
